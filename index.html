@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hasselhoffed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&family=Monoton&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* ---------------------------------------------------------------------------
+   Layout: one centered column on a synthwave night beach — neon wordmark,
+   a lifeguard-framed Hoff portrait that cycles the collection, a victim
+   terminal with the install command, a maxed threat meter, and fine print.
+   Single, deliberate dark theme (80s sunset). Every color set explicitly.
+--------------------------------------------------------------------------- */
+:root {
+  /* color */
+  --night:    #140024;   /* deep purple night            */
+  --night-2:  #24003f;   /* raised panels                */
+  --fg:       #fff0fb;   /* warm off-white text          */
+  --muted:    #c79fd6;   /* dimmed lavender              */
+  --magenta:  #ff2d95;   /* hot neon pink (primary)      */
+  --orange:   #ff8a1e;   /* sunset orange                */
+  --cyan:     #22e3ff;   /* horizon cyan                 */
+  --yellow:   #ffd23f;   /* warning sticker              */
+  --line:     rgba(255,45,149,.28);
+  /* type */
+  --neon:  'Monoton', 'Anton', cursive;
+  --shout: 'Anton', 'Arial Narrow', sans-serif;
+  --body:  'Inter', system-ui, sans-serif;
+  --mono:  'Space Mono', ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background:
+    radial-gradient(130% 80% at 50% -10%, #3a005f 0%, var(--night) 55%, #0c0018 100%),
+    var(--night);
+  color: var(--fg);
+  font-family: var(--body);
+  line-height: 1.6;
+  overflow-x: hidden;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+/* retro sun + scanline horizon living behind the hero */
+body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(42vmin 42vmin at 50% 34%, rgba(255,138,30,.55), rgba(255,45,149,.18) 45%, transparent 66%),
+    repeating-linear-gradient(transparent 0 6px, rgba(20,0,36,.55) 6px 7px);
+  background-size: auto, auto 7px;
+  mask: linear-gradient(#000, #000);
+}
+.wrap {
+  position: relative; z-index: 1;
+  max-width: 920px; margin: 0 auto;
+  padding-left:  max(18px, env(safe-area-inset-left, 0px));
+  padding-right: max(18px, env(safe-area-inset-right, 0px));
+}
+a { color: var(--cyan); text-underline-offset: .2em; }
+a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 3px; }
+::selection { background: var(--magenta); color: #fff; }
+
+/* ---------- hero ---------- */
+header { text-align: center; padding-block: clamp(2.2rem, 6vw, 4rem) 1rem; }
+.brand {
+  font-family: var(--neon);
+  font-size: clamp(1.9rem, 9.4vw, 6rem);
+  line-height: .95;
+  color: var(--magenta);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  margin: 0;
+  text-shadow: 0 0 6px var(--magenta), 0 0 22px rgba(255,45,149,.75), 0 0 48px rgba(255,45,149,.45);
+  animation: flicker 6s infinite steps(1);
+}
+@keyframes flicker {
+  0%,19%,21%,23%,80%,100% { opacity: 1; }
+  20%,22% { opacity: .55; }
+  81% { opacity: .82; }
+}
+.eyebrow {
+  font-family: var(--mono); font-weight: 700;
+  text-transform: uppercase; letter-spacing: .32em;
+  color: var(--cyan); font-size: .72rem;
+  margin: 0 0 1rem;
+}
+.tagline {
+  font-family: var(--shout);
+  font-size: clamp(2.3rem, 9vw, 4.4rem);
+  line-height: .96; margin: 1.2rem auto 1rem;
+  max-width: 14ch; text-wrap: balance;
+  text-transform: uppercase;
+  background: linear-gradient(100deg, var(--orange), var(--magenta) 60%, var(--cyan));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.lede { max-width: 54ch; margin: 0 auto; color: var(--fg); font-size: clamp(1rem,2.4vw,1.18rem); }
+.lede b { color: var(--yellow); }
+
+/* ---------- portrait ---------- */
+.frame {
+  --ring: 7px;
+  position: relative;
+  width: min(360px, 76vw); aspect-ratio: 16/10;
+  margin: 2rem auto 0;
+  border-radius: 14px;
+  padding: var(--ring);
+  background: linear-gradient(135deg, var(--magenta), var(--orange) 50%, var(--cyan));
+  box-shadow: 0 0 34px rgba(255,45,149,.55), 0 18px 50px rgba(0,0,0,.55);
+  animation: bob 3.6s ease-in-out infinite;
+}
+@keyframes bob { 50% { transform: translateY(-9px); } }
+.frame::after {
+  content: "CERTIFIED HOFF"; position: absolute; left: 50%; bottom: -13px;
+  transform: translateX(-50%) rotate(-2deg);
+  font-family: var(--mono); font-weight: 700; font-size: .62rem; letter-spacing: .18em;
+  background: var(--yellow); color: #2a1a00; padding: .25em .7em; border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.45); white-space: nowrap;
+}
+.frame .screen {
+  position: absolute; inset: var(--ring); border-radius: 8px; overflow: hidden; background: #000;
+}
+.frame img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity 1s ease;
+}
+.frame img.on { opacity: 1; }
+
+/* ---------- command console ---------- */
+.console {
+  margin: 3.4rem auto 0; max-width: 680px;
+  background: var(--night-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(34,227,255,.08), 0 24px 60px rgba(0,0,0,.5);
+  overflow: hidden;
+}
+.console .bar {
+  display: flex; align-items: center; gap: .5rem;
+  padding: .55rem .9rem; background: #1a0030;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--mono); font-size: .74rem; color: var(--muted);
+}
+.dot { width: 11px; height: 11px; border-radius: 50%; }
+.dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+.console .bar .who { margin-left: .4rem; }
+.console .body { padding: 1.1rem 1.1rem .9rem; }
+.prompt {
+  font-family: var(--mono); font-size: clamp(.78rem, 2.6vw, .95rem);
+  color: var(--fg); margin: 0; line-height: 1.55; overflow-wrap: break-word;
+}
+.prompt .sigil { color: var(--cyan); }
+.prompt code { color: var(--fg); }
+.prompt .url { color: var(--orange); }
+.prompt .nw { white-space: nowrap; }
+.copyrow { display: flex; align-items: center; gap: .5rem 1rem; margin-top: 1rem; flex-wrap: wrap; }
+button#copy {
+  font-family: var(--mono); font-weight: 700; letter-spacing: .04em;
+  border: 0; border-radius: 9px; padding: .7rem 1.2rem; min-height: 46px; cursor: pointer;
+  color: #2a0014; background: linear-gradient(120deg, var(--magenta), var(--orange));
+  box-shadow: 0 8px 22px rgba(255,45,149,.4); font-size: .9rem;
+  transition: transform .12s ease, filter .12s ease;
+}
+@media (hover: hover) { button#copy:hover { filter: brightness(1.08); transform: translateY(-1px); } }
+button#copy:active { transform: translateY(0); }
+button#copy:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+.hint { font-family: var(--mono); font-size: .74rem; color: var(--muted); }
+.toast {
+  margin: .7rem 0 0; font-family: var(--mono); font-size: .82rem; color: var(--yellow);
+  opacity: 0; transform: translateY(4px); transition: opacity .25s, transform .25s; min-height: 1.3em;
+}
+.toast.show { opacity: 1; transform: none; }
+
+/* ---------- sections ---------- */
+section { margin-top: clamp(3rem, 8vw, 5rem); }
+.kicker {
+  font-family: var(--mono); font-weight: 700; text-transform: uppercase;
+  letter-spacing: .28em; font-size: .72rem; color: var(--cyan); text-align: center; margin: 0 0 1.4rem;
+}
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.step {
+  background: var(--night-2); border: 1px solid var(--line); border-radius: 12px;
+  padding: 1.1rem 1.1rem 1.2rem; min-width: 0;
+}
+.step .n {
+  font-family: var(--shout); font-size: 2.2rem; line-height: 1; color: var(--magenta);
+  text-shadow: 0 0 16px rgba(255,45,149,.5);
+}
+.step h3 { font-family: var(--shout); text-transform: uppercase; letter-spacing: .02em; margin: .4rem 0 .3rem; font-size: 1.12rem; }
+.step p { margin: 0; color: var(--muted); font-size: .95rem; }
+.punch {
+  margin-top: 1.1rem; text-align: center; font-family: var(--shout); text-transform: uppercase;
+  font-size: clamp(1.4rem, 5vw, 2.3rem); color: var(--yellow); letter-spacing: .02em;
+  text-shadow: 0 0 18px rgba(255,210,63,.4);
+}
+
+/* threat meter */
+.threat { background: var(--night-2); border: 1px solid var(--line); border-radius: 14px; padding: 1.4rem; text-align: center; }
+.meter { height: 26px; border-radius: 999px; background: #10001c; overflow: hidden; border: 1px solid var(--line); margin: 1rem auto 0; max-width: 560px; }
+.meter > span { display: block; height: 100%; width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, var(--cyan), var(--yellow) 40%, var(--orange) 70%, var(--magenta));
+  box-shadow: 0 0 18px rgba(255,45,149,.6); transition: width 1.4s cubic-bezier(.2,.8,.2,1); }
+.scale { display: flex; justify-content: space-between; max-width: 560px; margin: .55rem auto 0;
+  font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+.scale b { color: var(--magenta); }
+
+/* side effects */
+.fx { list-style: none; padding: 0; margin: 0; display: grid; gap: .7rem; max-width: 620px; margin-inline: auto; }
+.fx li { background: var(--night-2); border: 1px solid var(--line); border-radius: 10px; padding: .7rem .9rem; color: var(--fg); font-size: .96rem; }
+.fx li b { color: var(--orange); }
+
+/* compat strip */
+.compat { text-align: center; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-top: 1rem; }
+.chip { font-family: var(--mono); font-size: .76rem; padding: .35em .8em; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--cyan); background: rgba(34,227,255,.06); }
+
+/* footer */
+footer { margin-top: clamp(3rem,8vw,5rem); padding-block: 2.4rem 3rem; border-top: 1px solid var(--line); text-align: center; color: var(--muted); font-size: .86rem; }
+footer .line { font-family: var(--shout); text-transform: uppercase; font-size: 1.5rem; color: var(--fg); letter-spacing: .04em; margin-bottom: .8rem; }
+footer a { font-weight: 600; }
+footer .fine { margin-top: 1rem; font-size: .76rem; opacity: .85; }
+
+/* confetti layer */
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+
+@media (max-width: 600px) {
+  .lede { font-size: 1rem; }
+  /* steps: number beside the text instead of three tall cards */
+  .steps { grid-template-columns: 1fr; gap: .7rem; }
+  .step { display: grid; grid-template-columns: auto 1fr; column-gap: 1rem; align-items: start; padding: .95rem 1rem; }
+  .step .n { grid-row: span 2; font-size: 2rem; }
+  .step h3 { margin-top: .15rem; }
+  /* full-width copy button within thumb reach, hint below it */
+  .copyrow { flex-direction: column; align-items: stretch; }
+  button#copy { width: 100%; font-size: .95rem; }
+  .hint { text-align: center; }
+  .threat { padding: 1.2rem 1rem; }
+  .eyebrow, .kicker { letter-spacing: .18em; }
+  .scale { font-size: .7rem; letter-spacing: .02em; }
+}
+@media (max-width: 360px) {
+  .prompt { font-size: .7rem; }
+  .eyebrow { letter-spacing: .12em; }
+  .console .bar .who { font-size: .68rem; }
+  .chip { font-size: .72rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand, .frame { animation: none; }
+  .frame img, .meter > span, button#copy, .toast { transition: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Lifeguard-grade desktop security</p>
+    <h1 class="brand">Hasselhoffed</h1>
+    <p class="tagline">You left your screen unlocked.</p>
+    <p class="lede">Bad news: so did he. One command and David Hasselhoff moves onto your desktop — and he does <b>not</b> leave. Change the wallpaper back all you like; he comes running back after every single reboot, in glorious slow motion.</p>
+
+    <figure class="frame" aria-label="A rotating portrait of The Hoff">
+      <div class="screen">
+        <img src="images/hoff-01.jpg" alt="The Hoff" class="on">
+        <img src="images/hoff-04.jpg" alt="The Hoff">
+        <img src="images/hoff-09.jpg" alt="The Hoff">
+        <img src="images/hoff-11.jpg" alt="The Hoff">
+        <img src="images/hoff-02.jpg" alt="The Hoff">
+        <img src="images/hoff-12.jpg" alt="The Hoff">
+      </div>
+    </figure>
+  </header>
+
+  <!-- command console -->
+  <div class="console" role="group" aria-label="Install command">
+    <div class="bar">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="who">victim@unlocked-laptop:&nbsp;~</span>
+    </div>
+    <div class="body">
+      <p class="prompt"><span class="sigil">$</span> <code id="cmd">curl -fsSL <span class="url"><span class="nw">https://hasselhoffed.schuhzwerg.com</span><wbr><span class="nw">/install.sh</span></span><span class="nw"> | sh</span></code></p>
+      <div class="copyrow">
+        <button id="copy" type="button">Copy the command</button>
+        <span class="hint">then run it on the unlocked laptop. no sudo. no mercy.</span>
+      </div>
+      <p class="toast" id="toast" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <!-- how it works -->
+  <section>
+    <h2 class="kicker">What happens next</h2>
+    <div class="steps">
+      <div class="step"><div class="n">01</div><h3>One curl</h3><p>The one-liner installs silently into the user's home. No root, no package manager, no trace in the logs anyone reads.</p></div>
+      <div class="step"><div class="n">02</div><h3>A Hoff appears</h3><p>A random picture from the collection becomes the wallpaper immediately — GNOME, KDE, XFCE, MATE, Cinnamon, or Sway.</p></div>
+      <div class="step"><div class="n">03</div><h3>You change it back</h3><p>Of course you do. You pick something tasteful. You feel safe. You reboot.</p></div>
+    </div>
+    <p class="punch">He returns at reboot.</p>
+  </section>
+
+  <!-- threat meter -->
+  <section class="threat">
+    <h2 class="kicker" style="margin-bottom:.4rem">Threat assessment</h2>
+    <div class="meter"><span id="meterbar"></span></div>
+    <div class="scale"><span>Mild</span><span>Elevated</span><span>Severe</span><b>Hasselhoff</b></div>
+  </section>
+
+  <!-- side effects -->
+  <section>
+    <h2 class="kicker">Known side effects</h2>
+    <ul class="fx">
+      <li><b>Immediate:</b> nearby colleagues suddenly remembering to lock their screens.</li>
+      <li><b>Common:</b> spontaneous slow-motion jogging toward the coffee machine.</li>
+      <li><b>Persistent:</b> "Looking for Freedom" lodged in the head for 3–5 business days.</li>
+      <li><b>By design:</b> re-applies on every login. Survives wallpaper changes, screensavers, and denial.</li>
+    </ul>
+  </section>
+
+  <!-- compat -->
+  <section class="compat">
+    <h2 class="kicker">Runs wherever a Baywatch can run</h2>
+    <div class="chips">
+      <span class="chip">GNOME</span><span class="chip">KDE Plasma</span><span class="chip">XFCE</span>
+      <span class="chip">MATE</span><span class="chip">Cinnamon</span><span class="chip">LXQt / LXDE</span>
+      <span class="chip">Deepin</span><span class="chip">Sway</span><span class="chip">Debian · Ubuntu</span>
+    </div>
+  </section>
+
+  <footer>
+    <div class="line">He always comes back.</div>
+    <p>A harmless screen-lock reminder for consenting colleagues' machines. Don't be a jerk.</p>
+    <p class="fine">
+      Prank &amp; images adapted from <a href="https://github.com/angelbarrera92/hasselhoffme">hasselhoffme</a> (MIT) ·
+      wallpaper logic cross-checked against <a href="https://github.com/reujab/wallpaper">reujab/wallpaper</a> (MIT).
+    </p>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var cmdEl = document.getElementById("cmd");
+  var command = cmdEl.textContent;
+
+  // copy
+  var btn = document.getElementById("copy");
+  var toast = document.getElementById("toast");
+  function flash(msg) { toast.textContent = msg; toast.classList.add("show");
+    clearTimeout(flash._t); flash._t = setTimeout(function(){ toast.classList.remove("show"); }, 3200); }
+  function selectCmd() {
+    var r = document.createRange(); r.selectNodeContents(cmdEl);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  btn.addEventListener("click", function () {
+    var done = function () { flash("🏖️  The Hoff is en route. Paste it on the unlocked laptop."); boom(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(command).then(done, function () { selectCmd(); flash("Press Ctrl/Cmd+C — the command is selected."); });
+    } else { selectCmd(); flash("Press Ctrl/Cmd+C — the command is selected."); }
+  });
+
+  // portrait crossfade cycle
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".frame img"));
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (slides.length > 1 && !reduce) {
+    var i = 0;
+    setInterval(function () {
+      slides[i].classList.remove("on");
+      i = (i + 1) % slides.length;
+      slides[i].classList.add("on");
+    }, 2600);
+  }
+
+  // threat meter animates to "maxed"
+  var bar = document.getElementById("meterbar");
+  requestAnimationFrame(function(){ setTimeout(function(){ bar.style.width = "100%"; }, 350); });
+
+  // confetti hearts on copy
+  var cv = document.getElementById("confetti"), ctx = cv.getContext("2d"), parts = [], raf = null;
+  function size(){ cv.width = innerWidth; cv.height = innerHeight; }
+  size(); addEventListener("resize", size);
+  function boom() {
+    if (reduce) return;
+    var cx = innerWidth/2, cy = innerHeight*0.32;
+    for (var k=0;k<70;k++) parts.push({
+      x:cx, y:cy, vx:(Math.random()-.5)*9, vy:Math.random()*-9-3,
+      g:0.22+Math.random()*0.12, life:70+Math.random()*40, r:8+Math.random()*10, rot:Math.random()*6.28,
+      c:["#ff2d95","#ff8a1e","#22e3ff","#ffd23f","#fff0fb"][k%5]
+    });
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function heart(x,y,r,rot,color){ ctx.save(); ctx.translate(x,y); ctx.rotate(rot); ctx.scale(r/16,r/16);
+    ctx.fillStyle=color; ctx.beginPath();
+    ctx.moveTo(0,4); ctx.bezierCurveTo(0,-2,-8,-2,-8,3); ctx.bezierCurveTo(-8,8,0,11,0,14);
+    ctx.bezierCurveTo(0,11,8,8,8,3); ctx.bezierCurveTo(8,-2,0,-2,0,4); ctx.fill(); ctx.restore(); }
+  function tick(){ ctx.clearRect(0,0,cv.width,cv.height); var alive=false;
+    for (var p of parts){ if (p.life<=0) continue; alive=true; p.life--; p.vy+=p.g; p.x+=p.vx; p.y+=p.vy; p.rot+=0.1;
+      ctx.globalAlpha=Math.max(0,Math.min(1,p.life/40)); heart(p.x,p.y,p.r,p.rot,p.c); }
+    ctx.globalAlpha=1;
+    if (alive) raf=requestAnimationFrame(tick); else { raf=null; parts.length=0; ctx.clearRect(0,0,cv.width,cv.height); }
+  }
+})();
+</script>
+</body>
+</html>

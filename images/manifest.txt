@@ -1,0 +1,16 @@
+# One image filename per line. Lines starting with # and blank lines are ignored.
+# The installer downloads each of these from <site>/images/<name>.
+# Drop more Hasselhoff pictures in this folder and add their names here.
+hoff-01.jpg
+hoff-02.jpg
+hoff-03.jpg
+hoff-04.jpg
+hoff-05.jpg
+hoff-06.jpg
+hoff-07.jpg
+hoff-08.jpg
+hoff-09.jpg
+hoff-10.jpg
+hoff-11.jpg
+hoff-12.jpg
+hoff-13.jpg

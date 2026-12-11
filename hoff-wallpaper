@@ -1,0 +1,149 @@
+#!/bin/sh
+# hoff-wallpaper — pick a random Hasselhoff image and set it as the desktop
+# wallpaper for whatever desktop environment / compositor is running.
+#
+# Runs with NO sudo. Invoked once at every login/boot (via XDG autostart or
+# the sway config), and once directly by the installer.
+#
+# Image directory can be overridden with $HOFF_IMAGE_DIR.
+
+set -u
+
+IMAGE_DIR="${HOFF_IMAGE_DIR:-$HOME/.local/share/hoff}"
+LOG="${HOFF_LOG:-$HOME/.local/share/hoff/hoff.log}"
+
+log() { printf '%s %s\n' "$(date '+%Y-%m-%dT%H:%M:%S')" "$*" >>"$LOG" 2>/dev/null; }
+
+# --- pick a random image -----------------------------------------------------
+pick_image() {
+    # Collect regular image files into a numbered list.
+    set --
+    for f in "$IMAGE_DIR"/*; do
+        [ -f "$f" ] || continue
+        case "$f" in
+            *.jpg|*.jpeg|*.png|*.webp|*.bmp|*.JPG|*.JPEG|*.PNG|*.WEBP|*.BMP) set -- "$@" "$f" ;;
+        esac
+    done
+    [ "$#" -gt 0 ] || return 1
+
+    # Portable randomness: 2 bytes from /dev/urandom -> index.
+    n="$#"
+    rand=$(od -An -N2 -tu2 /dev/urandom 2>/dev/null | tr -d ' ')
+    [ -n "$rand" ] || rand="$$"
+    idx=$(( rand % n + 1 ))
+    eval "printf '%s' \"\${$idx}\""
+}
+
+# --- per-environment setters -------------------------------------------------
+have() { command -v "$1" >/dev/null 2>&1; }
+
+set_gnome_like() { # $1 image, $2 schema
+    schema="$2"
+    gsettings set "$schema" picture-uri "file://$1" 2>/dev/null
+    gsettings set "$schema" picture-uri-dark "file://$1" 2>/dev/null
+    gsettings set "$schema" picture-options 'zoom' 2>/dev/null
+}
+
+set_mate() { # $1 image
+    # MATE's schema id has shifted across versions. Try the modern gsettings
+    # schema, then fall back to the dconf path the battle-tested reujab/wallpaper
+    # library writes (/org/mate/desktop/background/). dconf write never fails on a
+    # missing schema, so it is the reliable backstop. Note: no file:// prefix.
+    ok=1
+    if gsettings writable org.mate.desktop.background picture-filename >/dev/null 2>&1; then
+        gsettings set org.mate.desktop.background picture-filename "$1" 2>/dev/null && ok=0
+        gsettings set org.mate.desktop.background picture-options 'zoom' 2>/dev/null
+    elif gsettings writable org.mate.background picture-filename >/dev/null 2>&1; then
+        gsettings set org.mate.background picture-filename "$1" 2>/dev/null && ok=0
+        gsettings set org.mate.background picture-options 'zoom' 2>/dev/null
+    fi
+    if [ "$ok" -ne 0 ] && have dconf; then
+        dconf write /org/mate/desktop/background/picture-filename "'$1'" 2>/dev/null && ok=0
+        dconf write /org/mate/desktop/background/picture-options "'zoom'" 2>/dev/null
+    fi
+    return $ok
+}
+
+set_xfce() { # $1 image
+    have xfconf-query || return 1
+    done_any=1
+    for prop in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep 'last-image$'); do
+        xfconf-query -c xfce4-desktop -p "$prop" -s "$1" 2>/dev/null && done_any=0
+        style_prop=$(printf '%s' "$prop" | sed 's/last-image$/image-style/')
+        xfconf-query -c xfce4-desktop -p "$style_prop" -s 5 2>/dev/null
+    done
+    have xfdesktop && xfdesktop --reload >/dev/null 2>&1
+    return $done_any
+}
+
+set_kde() { # $1 image
+    if have plasma-apply-wallpaperimage; then
+        plasma-apply-wallpaperimage "$1" >/dev/null 2>&1 && return 0
+    fi
+    qd=""
+    have qdbus6 && qd=qdbus6
+    [ -z "$qd" ] && have qdbus && qd=qdbus
+    [ -z "$qd" ] && return 1
+    "$qd" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
+        var ds = desktops();
+        for (i = 0; i < ds.length; i++) {
+            ds[i].wallpaperPlugin = 'org.kde.image';
+            ds[i].currentConfigGroup = ['Wallpaper','org.kde.image','General'];
+            ds[i].writeConfig('Image','file://$1');
+        }" >/dev/null 2>&1
+}
+
+set_sway() { # $1 image
+    have swaymsg || return 1
+    swaymsg output '*' bg "$1" fill >/dev/null 2>&1
+}
+
+set_x11_fallback() { # $1 image
+    if have feh;        then feh --bg-fill "$1" >/dev/null 2>&1 && return 0; fi
+    if have xwallpaper; then xwallpaper --zoom "$1" >/dev/null 2>&1 && return 0; fi
+    if have nitrogen;   then nitrogen --set-zoom-fill --save "$1" >/dev/null 2>&1 && return 0; fi
+    return 1
+}
+
+apply() { # $1 image
+    img="$1"
+    de=$(printf '%s' "${XDG_CURRENT_DESKTOP:-}${DESKTOP_SESSION:-}" | tr '[:upper:]' '[:lower:]')
+
+    # Sway / wlroots first — detected by socket or desktop string.
+    if [ -n "${SWAYSOCK:-}" ] || printf '%s' "$de" | grep -q 'sway'; then
+        set_sway "$img" && { log "set via sway: $img"; return 0; }
+    fi
+
+    case "$de" in
+        *gnome*|*ubuntu*|*pop*|*budgie*|*unity*|*zorin*|*pantheon*)
+            set_gnome_like "$img" org.gnome.desktop.background && { log "set via gnome: $img"; return 0; } ;;
+        *cinnamon*)
+            set_gnome_like "$img" org.cinnamon.desktop.background && { log "set via cinnamon: $img"; return 0; } ;;
+        *mate*)
+            set_mate "$img" && { log "set via mate: $img"; return 0; } ;;
+        *xfce*)
+            set_xfce "$img" && { log "set via xfce: $img"; return 0; } ;;
+        *kde*|*plasma*)
+            set_kde "$img" && { log "set via kde: $img"; return 0; } ;;
+        *lxqt*)
+            have pcmanfm-qt && pcmanfm-qt --set-wallpaper "$img" --wallpaper-mode=fit >/dev/null 2>&1 \
+                && { log "set via lxqt: $img"; return 0; } ;;
+        *lxde*)
+            have pcmanfm && pcmanfm --set-wallpaper="$img" --wallpaper-mode=fit >/dev/null 2>&1 \
+                && { log "set via lxde: $img"; return 0; } ;;
+        *deepin*)
+            set_gnome_like "$img" com.deepin.wrap.gnome.desktop.background && { log "set via deepin: $img"; return 0; } ;;
+    esac
+
+    # Last resorts: X11 tools (X11 sessions only), then GNOME gsettings. gsettings
+    # goes last because it reports success whenever the schema is installed.
+    if [ -z "${WAYLAND_DISPLAY:-}" ] && set_x11_fallback "$img"; then log "set via x11-fallback: $img"; return 0; fi
+    if set_gnome_like "$img" org.gnome.desktop.background; then log "set via gnome-fallback: $img"; return 0; fi
+
+    log "FAILED to set wallpaper (DE='$de'): $img"
+    return 1
+}
+
+# --- main --------------------------------------------------------------------
+img=$(pick_image) || { log "no images in $IMAGE_DIR"; exit 1; }
+apply "$img"
