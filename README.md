@@ -8,6 +8,12 @@ Run this on an unlocked **Linux** machine:
 curl -fsSL https://hasselhoffed.schuhzwerg.com/install.sh | sh
 ```
 
+…on an unlocked **macOS** machine (Terminal) — same command:
+
+```sh
+curl -fsSL https://hasselhoffed.schuhzwerg.com/install.sh | sh
+```
+
 …or on an unlocked **Windows** machine (PowerShell, or Win+R):
 
 ```powershell
@@ -17,8 +23,9 @@ irm https://hasselhoffed.schuhzwerg.com/install.ps1 | iex
 It sets a random David Hasselhoff wallpaper and brings a new one back on
 every login. No sudo or admin needed.
 
-- **Linux:** GNOME, KDE, XFCE, MATE, Cinnamon, LXQt/LXDE, Deepin and Sway.
-- **Windows:** Windows 10 and 11 (no admin; re-applies via an `HKCU\…\Run` entry).
+- **Linux:** GNOME, KDE, XFCE, MATE, Cinnamon, LXQt/LXDE, Deepin and Sway (XDG autostart / sway).
+- **macOS:** re-applies via a LaunchAgent in `~/Library/LaunchAgents`.
+- **Windows:** Windows 10 and 11 (re-applies via an `HKCU\…\Run` entry).
 
 <p>
   <img src="images/hoff-01.jpg" width="49%" alt="The Hoff">
@@ -36,6 +43,13 @@ rm -rf ~/.config/autostart/hoff.desktop ~/.local/share/hoff ~/.local/bin/hoff-wa
 ```
 
 On Sway, also delete the `# added by hasselhoffed` lines from `~/.config/sway/config`.
+
+**macOS:**
+
+```sh
+launchctl unload ~/Library/LaunchAgents/com.hasselhoffed.hoff.plist
+rm -rf ~/Library/LaunchAgents/com.hasselhoffed.hoff.plist "~/Library/Application Support/hoff" ~/.local/bin/hoff-wallpaper
+```
 
 **Windows (PowerShell):**
 

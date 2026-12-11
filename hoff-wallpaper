@@ -105,8 +105,22 @@ set_x11_fallback() { # $1 image
     return 1
 }
 
+set_macos() { # $1 image
+    # Tell every Space's desktop to use this picture. osascript ships with macOS.
+    have osascript || return 1
+    osascript -e "tell application \"System Events\" to set picture of every desktop to \"$1\"" >/dev/null 2>&1
+}
+
 apply() { # $1 image
     img="$1"
+
+    # macOS: one code path, no desktop-environment guessing.
+    if [ "$(uname -s)" = "Darwin" ]; then
+        set_macos "$img" && { log "set via macos: $img"; return 0; }
+        log "FAILED to set wallpaper (macOS): $img"
+        return 1
+    fi
+
     de=$(printf '%s' "${XDG_CURRENT_DESKTOP:-}${DESKTOP_SESSION:-}" | tr '[:upper:]' '[:lower:]')
 
     # Sway / wlroots first — detected by socket or desktop string.

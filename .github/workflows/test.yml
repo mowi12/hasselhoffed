@@ -30,6 +30,50 @@ jobs:
             Write-Error "PSScriptAnalyzer found issues"
           }
 
+  macos-install:
+    name: Install and uninstall on macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Serve the repo locally
+        run: |
+          python3 -m http.server 8099 >/dev/null 2>&1 &
+          echo "SERVER_PID=$!" >> "$GITHUB_ENV"
+          for i in $(seq 1 20); do
+            curl -fsS http://localhost:8099/images/manifest.txt >/dev/null 2>&1 && break
+            sleep 0.3
+          done
+
+      - name: Run the installer
+        env:
+          HOFF_BASE_URL: http://localhost:8099
+        run: sh ./install.sh
+
+      - name: Verify the install
+        run: |
+          set -e
+          test -f "$HOME/.local/bin/hoff-wallpaper" || { echo "apply script missing"; exit 1; }
+          ls "$HOME/Library/Application Support/hoff"/*.jpg >/dev/null || { echo "no images"; exit 1; }
+          test -f "$HOME/Library/LaunchAgents/com.hasselhoffed.hoff.plist" || { echo "plist missing"; exit 1; }
+          plutil -lint "$HOME/Library/LaunchAgents/com.hasselhoffed.hoff.plist"
+          echo "Install verified."
+
+      - name: Uninstall
+        run: |
+          launchctl unload "$HOME/Library/LaunchAgents/com.hasselhoffed.hoff.plist" 2>/dev/null || true
+          rm -rf "$HOME/Library/LaunchAgents/com.hasselhoffed.hoff.plist" "$HOME/Library/Application Support/hoff" "$HOME/.local/bin/hoff-wallpaper"
+
+      - name: Verify the uninstall
+        run: |
+          test ! -e "$HOME/Library/Application Support/hoff" || { echo "hoff dir still present"; exit 1; }
+          test ! -e "$HOME/Library/LaunchAgents/com.hasselhoffed.hoff.plist" || { echo "plist still present"; exit 1; }
+          echo "Uninstall verified."
+
+      - name: Stop the server
+        if: always()
+        run: kill "$SERVER_PID" 2>/dev/null || true
+
   windows-install:
     name: Install and uninstall on Windows
     runs-on: windows-latest

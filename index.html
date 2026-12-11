@@ -268,6 +268,10 @@ footer .fine { margin-top: 1rem; font-size: .76rem; opacity: .85; }
   button#copy { width: 100%; font-size: .95rem; }
   .hint { text-align: center; }
   .threat { padding: 1.2rem 1rem; }
+  /* three OS tabs need the whole title bar on a phone; drop the prompt text */
+  .console .bar .who { display: none; }
+  .ostabs { margin-left: 0; width: 100%; justify-content: space-between; }
+  .ostab { padding: .3em .55em; }
   .eyebrow, .kicker { letter-spacing: .18em; }
   .scale { font-size: .7rem; letter-spacing: .02em; }
 }
@@ -312,13 +316,18 @@ footer .fine { margin-top: 1rem; font-size: .76rem; opacity: .85; }
       <span class="who" id="who">victim@unlocked-laptop:&nbsp;~</span>
       <div class="ostabs" role="tablist" aria-label="Operating system">
         <button class="ostab" role="tab" id="tab-linux" aria-controls="panel-linux" aria-selected="true" type="button">Linux</button>
+        <button class="ostab" role="tab" id="tab-macos" aria-controls="panel-macos" aria-selected="false" tabindex="-1" type="button">macOS</button>
         <button class="ostab" role="tab" id="tab-windows" aria-controls="panel-windows" aria-selected="false" tabindex="-1" type="button">Windows</button>
       </div>
     </div>
     <div class="body">
-      <!-- Linux / macOS -->
+      <!-- Linux -->
       <div class="ospanel" id="panel-linux" role="tabpanel" aria-labelledby="tab-linux">
         <p class="prompt"><span class="sigil">$</span> <code class="cmd">curl -fsSL <span class="url"><span class="nw">https://hasselhoffed.schuhzwerg.com</span><wbr><span class="nw">/install.sh</span></span><span class="nw"> | sh</span></code></p>
+      </div>
+      <!-- macOS -->
+      <div class="ospanel" id="panel-macos" role="tabpanel" aria-labelledby="tab-macos" hidden>
+        <p class="prompt"><span class="sigil">%</span> <code class="cmd">curl -fsSL <span class="url"><span class="nw">https://hasselhoffed.schuhzwerg.com</span><wbr><span class="nw">/install.sh</span></span><span class="nw"> | sh</span></code></p>
       </div>
       <!-- Windows -->
       <div class="ospanel" id="panel-windows" role="tabpanel" aria-labelledby="tab-windows" hidden>
@@ -337,7 +346,7 @@ footer .fine { margin-top: 1rem; font-size: .76rem; opacity: .85; }
     <h2 class="kicker">What happens next</h2>
     <div class="steps">
       <div class="step"><div class="n">01</div><h3>One line</h3><p>The one-liner installs silently into the user's home. No root, no admin, no package manager, no trace in the logs anyone reads.</p></div>
-      <div class="step"><div class="n">02</div><h3>A Hoff appears</h3><p>A random picture from the collection becomes the wallpaper immediately — on the Linux desktop, or on Windows 10 and 11.</p></div>
+      <div class="step"><div class="n">02</div><h3>A Hoff appears</h3><p>A random picture from the collection becomes the wallpaper immediately — on the Linux desktop, on macOS, or on Windows 10 and 11.</p></div>
       <div class="step"><div class="n">03</div><h3>You change it back</h3><p>Of course you do. You pick something tasteful. You feel safe. You reboot.</p></div>
     </div>
     <p class="punch">He returns at reboot.</p>
@@ -357,7 +366,7 @@ footer .fine { margin-top: 1rem; font-size: .76rem; opacity: .85; }
       <li><b>Immediate:</b> nearby colleagues suddenly remembering to lock their screens.</li>
       <li><b>Common:</b> spontaneous slow-motion jogging toward the coffee machine.</li>
       <li><b>Persistent:</b> "Looking for Freedom" lodged in the head for 3–5 business days.</li>
-      <li><b>By design:</b> re-applies on every login, on Linux and Windows alike. Survives wallpaper changes, screensavers, and denial.</li>
+      <li><b>By design:</b> re-applies on every login — Linux, macOS, and Windows alike. Survives wallpaper changes, screensavers, and denial.</li>
     </ul>
   </section>
 
@@ -370,6 +379,12 @@ footer .fine { margin-top: 1rem; font-size: .76rem; opacity: .85; }
         <span class="chip">GNOME</span><span class="chip">KDE Plasma</span><span class="chip">XFCE</span>
         <span class="chip">MATE</span><span class="chip">Cinnamon</span><span class="chip">LXQt / LXDE</span>
         <span class="chip">Deepin</span><span class="chip">Sway</span><span class="chip">Debian · Ubuntu</span>
+      </div>
+    </div>
+    <div class="osgroup">
+      <span class="glabel">macOS</span>
+      <div class="chips">
+        <span class="chip">Sonoma</span><span class="chip">Ventura</span><span class="chip">LaunchAgent · no sudo</span>
       </div>
     </div>
     <div class="osgroup">
@@ -393,6 +408,10 @@ footer .fine { margin-top: 1rem; font-size: .76rem; opacity: .85; }
         <div class="ospanel" id="undo-linux" data-os="linux">
           <p class="prompt"><span class="sigil">$</span> <code>rm -rf ~/.config/autostart/hoff.desktop ~/.local/share/hoff ~/.local/bin/hoff-wallpaper</code></p>
           <p class="hint" style="margin-top:.7rem">On Sway, also delete the <code>#&nbsp;added&nbsp;by&nbsp;hasselhoffed</code> lines from <code>~/.config/sway/config</code>.</p>
+        </div>
+        <div class="ospanel" id="undo-macos" data-os="macos" hidden>
+          <p class="prompt"><span class="sigil">%</span> <code>launchctl unload ~/Library/LaunchAgents/com.hasselhoffed.hoff.plist; rm -rf ~/Library/LaunchAgents/com.hasselhoffed.hoff.plist ~/Library/Application\ Support/hoff ~/.local/bin/hoff-wallpaper</code></p>
+          <p class="hint" style="margin-top:.7rem">Then set a wallpaper you actually chose.</p>
         </div>
         <div class="ospanel" id="undo-windows" data-os="windows" hidden>
           <p class="prompt"><span class="sigil">PS&gt;</span> <code>Remove-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name Hoff; Remove-Item -Recurse -Force $env:LOCALAPPDATA\hoff</code></p>
@@ -420,27 +439,32 @@ footer .fine { margin-top: 1rem; font-size: .76rem; opacity: .85; }
   // ---- OS tabs -------------------------------------------------------------
   var tabs = {
     linux:   document.getElementById("tab-linux"),
+    macos:   document.getElementById("tab-macos"),
     windows: document.getElementById("tab-windows")
   };
   var panels = {
     linux:   document.getElementById("panel-linux"),
+    macos:   document.getElementById("panel-macos"),
     windows: document.getElementById("panel-windows")
   };
   var undoPanels = {
     linux:   document.getElementById("undo-linux"),
+    macos:   document.getElementById("undo-macos"),
     windows: document.getElementById("undo-windows")
   };
   var who = document.getElementById("who");
   var hint = document.getElementById("hint");
-  var order = ["linux", "windows"];
+  var order = ["linux", "macos", "windows"];
   var current = "linux";
 
   var prompts = {
     linux:   "victim@unlocked-laptop:\u00a0~",
+    macos:   "victim@unlocked-macbook\u00a0~\u00a0%",
     windows: "PS\u00a0C:\\Users\\victim>"
   };
   var hints = {
     linux:   "then run it on the unlocked laptop. no sudo. no mercy.",
+    macos:   "then run it in Terminal. no sudo. no mercy.",
     windows: "Win+R, paste, Enter. no admin. no mercy."
   };
 
@@ -476,13 +500,14 @@ footer .fine { margin-top: 1rem; font-size: .76rem; opacity: .85; }
   // Pick the starting tab: explicit #hash wins, else sniff the platform.
   (function initOS() {
     var hash = (location.hash || "").replace("#", "").toLowerCase();
-    if (hash === "linux" || hash === "windows") { selectOS(hash, false); return; }
+    if (hash === "linux" || hash === "macos" || hash === "windows") { selectOS(hash, false); return; }
     var plat = "";
     try {
       if (navigator.userAgentData && navigator.userAgentData.platform) plat = navigator.userAgentData.platform;
     } catch (e) {}
     if (!plat) plat = navigator.platform || navigator.userAgent || "";
     if (/win/i.test(plat)) selectOS("windows", false);
+    else if (/mac|iphone|ipad|ipod/i.test(plat)) selectOS("macos", false);
     else selectOS("linux", false);
   })();
 

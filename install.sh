@@ -17,12 +17,21 @@ set -eu
 
 BASE_URL="${HOFF_BASE_URL:-https://hasselhoffed.schuhzwerg.com}"
 
+OS="$(uname -s)"
+
 IMAGE_DIR="$HOME/.local/share/hoff"
 BIN_DIR="$HOME/.local/bin"
 APPLY="$BIN_DIR/hoff-wallpaper"
 AUTOSTART_DIR="$HOME/.config/autostart"
 SWAY_CONFIG="${HOME}/.config/sway/config"
 SWAY_MARKER="# added by hasselhoffed"
+
+# macOS keeps its data under ~/Library and persists via a LaunchAgent.
+LAUNCH_AGENT_DIR="$HOME/Library/LaunchAgents"
+LAUNCH_AGENT="$LAUNCH_AGENT_DIR/com.hasselhoffed.hoff.plist"
+if [ "$OS" = "Darwin" ]; then
+    IMAGE_DIR="$HOME/Library/Application Support/hoff"
+fi
 
 say() { printf '\033[1;33m[hoff]\033[0m %s\n' "$*"; }
 
@@ -36,7 +45,12 @@ else
     exit 1
 fi
 
-mkdir -p "$IMAGE_DIR" "$BIN_DIR" "$AUTOSTART_DIR"
+mkdir -p "$IMAGE_DIR" "$BIN_DIR"
+if [ "$OS" = "Darwin" ]; then
+    mkdir -p "$LAUNCH_AGENT_DIR"
+else
+    mkdir -p "$AUTOSTART_DIR"
+fi
 
 # --- 1. images ---------------------------------------------------------------
 say "Fetching Hasselhoff collection from $BASE_URL ..."
@@ -70,10 +84,39 @@ if ! fetch "$BASE_URL/hoff-wallpaper" "$APPLY"; then
 fi
 chmod +x "$APPLY"
 
-# --- 3a. XDG autostart (all desktop environments) ----------------------------
-DESKTOP_FILE="$AUTOSTART_DIR/hoff.desktop"
-say "Installing autostart entry to $DESKTOP_FILE"
-cat > "$DESKTOP_FILE" <<EOF
+if [ "$OS" = "Darwin" ]; then
+    # --- 3. macOS: LaunchAgent (runs at every login) -------------------------
+    say "Installing LaunchAgent to $LAUNCH_AGENT"
+    cat > "$LAUNCH_AGENT" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.hasselhoffed.hoff</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/sh</string>
+        <string>$APPLY</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>HOFF_IMAGE_DIR</key>
+        <string>$IMAGE_DIR</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+</dict>
+</plist>
+EOF
+    # Load it now so it is armed for the next login. Ignore "already loaded".
+    launchctl unload "$LAUNCH_AGENT" >/dev/null 2>&1 || true
+    launchctl load "$LAUNCH_AGENT" >/dev/null 2>&1 || true
+else
+    # --- 3a. XDG autostart (all Linux desktop environments) ------------------
+    DESKTOP_FILE="$AUTOSTART_DIR/hoff.desktop"
+    say "Installing autostart entry to $DESKTOP_FILE"
+    cat > "$DESKTOP_FILE" <<EOF
 [Desktop Entry]
 Type=Application
 Name=The Hoff
@@ -84,16 +127,17 @@ NoDisplay=true
 Terminal=false
 EOF
 
-# --- 3b. sway exec_always (sway does not read XDG autostart) ------------------
-if [ -f "$SWAY_CONFIG" ]; then
-    if grep -qF "$SWAY_MARKER" "$SWAY_CONFIG" 2>/dev/null; then
-        say "sway config already hooked, leaving it alone"
-    else
-        say "Hooking sway config at $SWAY_CONFIG (exec_always)"
-        {
-            printf '\n%s\n' "$SWAY_MARKER"
-            printf 'exec_always %s\n' "$APPLY"
-        } >> "$SWAY_CONFIG"
+    # --- 3b. sway exec_always (sway does not read XDG autostart) --------------
+    if [ -f "$SWAY_CONFIG" ]; then
+        if grep -qF "$SWAY_MARKER" "$SWAY_CONFIG" 2>/dev/null; then
+            say "sway config already hooked, leaving it alone"
+        else
+            say "Hooking sway config at $SWAY_CONFIG (exec_always)"
+            {
+                printf '\n%s\n' "$SWAY_MARKER"
+                printf 'exec_always %s\n' "$APPLY"
+            } >> "$SWAY_CONFIG"
+        fi
     fi
 fi
 
