@@ -27,7 +27,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir _site
-          cp -R install.sh hoff-wallpaper images index.html _site/
+          cp -R install.sh hoff-wallpaper install.ps1 hoff-wallpaper.ps1 images index.html _site/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

@@ -1,0 +1,109 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+jobs:
+  lint-shell:
+    name: Lint shell scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck install.sh hoff-wallpaper
+
+  lint-powershell:
+    name: Lint PowerShell scripts
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser
+          $issues = Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+          $issues | Format-Table -AutoSize
+          if ($issues | Where-Object Severity -in 'Error','Warning') {
+            Write-Error "PSScriptAnalyzer found issues"
+          }
+
+  windows-install:
+    name: Install and uninstall on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Serve the repo locally
+        shell: pwsh
+        run: |
+          # A throwaway static server so the installer can fetch over HTTP,
+          # exactly as it would from GitHub Pages. It must be a detached OS
+          # process so it outlives THIS step (a Start-Job background job would
+          # die when this step's pwsh process exits, leaving the installer step
+          # with nothing to fetch from). python3 ships on windows-latest.
+          $p = Start-Process -FilePath python3 `
+                 -ArgumentList '-m','http.server','8099' `
+                 -WorkingDirectory (Get-Location).Path `
+                 -PassThru -WindowStyle Hidden
+          "SERVER_PID=$($p.Id)" | Out-File -Append $env:GITHUB_ENV
+          # Wait for the port to come up.
+          $ok = $false
+          for ($i = 0; $i -lt 30; $i++) {
+            try { Invoke-WebRequest http://localhost:8099/images/manifest.txt -UseBasicParsing | Out-Null; $ok = $true; break }
+            catch { Start-Sleep -Milliseconds 300 }
+          }
+          if (-not $ok) { throw 'local server did not come up' }
+
+      - name: Run the installer
+        shell: pwsh
+        env:
+          HOFF_BASE_URL: http://localhost:8099
+        run: |
+          # Run the installer and surface everything it prints. We do NOT treat
+          # a non-zero exit as a failure here (the live wallpaper apply can fail
+          # on a headless runner with no desktop); the "Verify the install" step
+          # below is the real gate on what the installer must create.
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 2>&1 | ForEach-Object { Write-Host $_ }
+          Write-Host "installer exit code: $LASTEXITCODE"
+
+      - name: Verify the install
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:LOCALAPPDATA 'hoff'
+          if (-not (Test-Path (Join-Path $dir 'hoff-wallpaper.ps1'))) { throw 'apply script missing' }
+          $imgs = Get-ChildItem $dir -Filter *.jpg
+          if ($imgs.Count -lt 1) { throw 'no images downloaded' }
+
+          $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Hoff
+          if (-not $run.Hoff) { throw 'Run entry missing' }
+          if ($run.Hoff -notlike "*hoff-wallpaper.ps1*") { throw "Run entry does not point at the apply script: $($run.Hoff)" }
+
+          # Note: we do NOT assert the live HKCU 'Wallpaper' value. Setting it
+          # goes through SystemParametersInfo, which needs an interactive desktop
+          # session the CI runner does not have. We verify what the installer is
+          # responsible for: images, apply script, and the login entry.
+          Write-Host "Install verified. Run entry = $($run.Hoff)"
+
+      - name: Uninstall
+        shell: pwsh
+        run: |
+          Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Hoff
+          Remove-Item -Recurse -Force (Join-Path $env:LOCALAPPDATA 'hoff')
+
+      - name: Verify the uninstall
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:LOCALAPPDATA 'hoff'
+          if (Test-Path $dir) { throw 'hoff dir still present' }
+          $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Hoff -ErrorAction SilentlyContinue
+          if ($run.Hoff) { throw 'Run entry still present' }
+          Write-Host "Uninstall verified."
+
+      - name: Stop the server
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:SERVER_PID) { Stop-Process -Id $env:SERVER_PID -Force -ErrorAction SilentlyContinue }

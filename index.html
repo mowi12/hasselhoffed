@@ -147,6 +147,26 @@ header { text-align: center; padding-block: clamp(2.2rem, 6vw, 4rem) 1rem; }
 .dot { width: 11px; height: 11px; border-radius: 50%; }
 .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
 .console .bar .who { margin-left: .4rem; }
+
+/* OS tabs sitting in the console title bar */
+.ostabs { display: flex; margin-left: auto; gap: .25rem; }
+.ostab {
+  font-family: var(--mono); font-size: .72rem; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase;
+  color: var(--muted); background: transparent;
+  border: 1px solid transparent; border-radius: 7px;
+  padding: .3em .7em; min-height: 32px; cursor: pointer;
+  transition: color .14s ease, background .14s ease, border-color .14s ease;
+}
+@media (hover: hover) { .ostab:hover { color: var(--fg); } }
+.ostab[aria-selected="true"] {
+  color: #2a0014;
+  background: linear-gradient(120deg, var(--magenta), var(--orange));
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(255,45,149,.35);
+}
+.ostab:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.ospanel[hidden] { display: none; }
 .console .body { padding: 1.1rem 1.1rem .9rem; }
 .prompt {
   font-family: var(--mono); font-size: clamp(.78rem, 2.6vw, .95rem);
@@ -214,9 +234,18 @@ section { margin-top: clamp(3rem, 8vw, 5rem); }
 
 /* compat strip */
 .compat { text-align: center; }
-.chips { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-top: 1rem; }
+.osgroup { margin-top: 1.4rem; }
+.osgroup .glabel { font-family: var(--mono); font-weight: 700; font-size: .72rem; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--orange); display: block; margin-bottom: .6rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; }
 .chip { font-family: var(--mono); font-size: .76rem; padding: .35em .8em; border-radius: 999px;
   border: 1px solid var(--line); color: var(--cyan); background: rgba(34,227,255,.06); }
+
+/* undo */
+.undo { text-align: center; }
+.undo-lede { max-width: 48ch; margin: 0 auto 1.6rem; color: var(--muted); }
+.undo .console { text-align: left; }
+.undo .prompt code { word-break: break-word; }
 
 /* footer */
 footer { margin-top: clamp(3rem,8vw,5rem); padding-block: 2.4rem 3rem; border-top: 1px solid var(--line); text-align: center; color: var(--muted); font-size: .86rem; }
@@ -280,13 +309,24 @@ footer .fine { margin-top: 1rem; font-size: .76rem; opacity: .85; }
   <div class="console" role="group" aria-label="Install command">
     <div class="bar">
       <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-      <span class="who">victim@unlocked-laptop:&nbsp;~</span>
+      <span class="who" id="who">victim@unlocked-laptop:&nbsp;~</span>
+      <div class="ostabs" role="tablist" aria-label="Operating system">
+        <button class="ostab" role="tab" id="tab-linux" aria-controls="panel-linux" aria-selected="true" type="button">Linux</button>
+        <button class="ostab" role="tab" id="tab-windows" aria-controls="panel-windows" aria-selected="false" tabindex="-1" type="button">Windows</button>
+      </div>
     </div>
     <div class="body">
-      <p class="prompt"><span class="sigil">$</span> <code id="cmd">curl -fsSL <span class="url"><span class="nw">https://hasselhoffed.schuhzwerg.com</span><wbr><span class="nw">/install.sh</span></span><span class="nw"> | sh</span></code></p>
+      <!-- Linux / macOS -->
+      <div class="ospanel" id="panel-linux" role="tabpanel" aria-labelledby="tab-linux">
+        <p class="prompt"><span class="sigil">$</span> <code class="cmd">curl -fsSL <span class="url"><span class="nw">https://hasselhoffed.schuhzwerg.com</span><wbr><span class="nw">/install.sh</span></span><span class="nw"> | sh</span></code></p>
+      </div>
+      <!-- Windows -->
+      <div class="ospanel" id="panel-windows" role="tabpanel" aria-labelledby="tab-windows" hidden>
+        <p class="prompt"><span class="sigil">PS&gt;</span> <code class="cmd">irm <span class="url"><span class="nw">https://hasselhoffed.schuhzwerg.com</span><wbr><span class="nw">/install.ps1</span></span><span class="nw"> | iex</span></code></p>
+      </div>
       <div class="copyrow">
         <button id="copy" type="button">Copy the command</button>
-        <span class="hint">then run it on the unlocked laptop. no sudo. no mercy.</span>
+        <span class="hint" id="hint">then run it on the unlocked laptop. no sudo. no mercy.</span>
       </div>
       <p class="toast" id="toast" role="status" aria-live="polite"></p>
     </div>
@@ -296,8 +336,8 @@ footer .fine { margin-top: 1rem; font-size: .76rem; opacity: .85; }
   <section>
     <h2 class="kicker">What happens next</h2>
     <div class="steps">
-      <div class="step"><div class="n">01</div><h3>One curl</h3><p>The one-liner installs silently into the user's home. No root, no package manager, no trace in the logs anyone reads.</p></div>
-      <div class="step"><div class="n">02</div><h3>A Hoff appears</h3><p>A random picture from the collection becomes the wallpaper immediately — GNOME, KDE, XFCE, MATE, Cinnamon, or Sway.</p></div>
+      <div class="step"><div class="n">01</div><h3>One line</h3><p>The one-liner installs silently into the user's home. No root, no admin, no package manager, no trace in the logs anyone reads.</p></div>
+      <div class="step"><div class="n">02</div><h3>A Hoff appears</h3><p>A random picture from the collection becomes the wallpaper immediately — on the Linux desktop, or on Windows 10 and 11.</p></div>
       <div class="step"><div class="n">03</div><h3>You change it back</h3><p>Of course you do. You pick something tasteful. You feel safe. You reboot.</p></div>
     </div>
     <p class="punch">He returns at reboot.</p>
@@ -317,17 +357,48 @@ footer .fine { margin-top: 1rem; font-size: .76rem; opacity: .85; }
       <li><b>Immediate:</b> nearby colleagues suddenly remembering to lock their screens.</li>
       <li><b>Common:</b> spontaneous slow-motion jogging toward the coffee machine.</li>
       <li><b>Persistent:</b> "Looking for Freedom" lodged in the head for 3–5 business days.</li>
-      <li><b>By design:</b> re-applies on every login. Survives wallpaper changes, screensavers, and denial.</li>
+      <li><b>By design:</b> re-applies on every login, on Linux and Windows alike. Survives wallpaper changes, screensavers, and denial.</li>
     </ul>
   </section>
 
   <!-- compat -->
   <section class="compat">
     <h2 class="kicker">Runs wherever a Baywatch can run</h2>
-    <div class="chips">
-      <span class="chip">GNOME</span><span class="chip">KDE Plasma</span><span class="chip">XFCE</span>
-      <span class="chip">MATE</span><span class="chip">Cinnamon</span><span class="chip">LXQt / LXDE</span>
-      <span class="chip">Deepin</span><span class="chip">Sway</span><span class="chip">Debian · Ubuntu</span>
+    <div class="osgroup">
+      <span class="glabel">Linux desktop</span>
+      <div class="chips">
+        <span class="chip">GNOME</span><span class="chip">KDE Plasma</span><span class="chip">XFCE</span>
+        <span class="chip">MATE</span><span class="chip">Cinnamon</span><span class="chip">LXQt / LXDE</span>
+        <span class="chip">Deepin</span><span class="chip">Sway</span><span class="chip">Debian · Ubuntu</span>
+      </div>
+    </div>
+    <div class="osgroup">
+      <span class="glabel">Windows</span>
+      <div class="chips">
+        <span class="chip">Windows 10</span><span class="chip">Windows 11</span><span class="chip">PowerShell · no admin</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- undo -->
+  <section class="undo">
+    <h2 class="kicker">Call off the lifeguard</h2>
+    <p class="undo-lede">When the lesson lands, send him home. One line, same as he arrived.</p>
+    <div class="console" role="group" aria-label="Remove command">
+      <div class="bar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="who">cleanup</span>
+      </div>
+      <div class="body">
+        <div class="ospanel" id="undo-linux" data-os="linux">
+          <p class="prompt"><span class="sigil">$</span> <code>rm -rf ~/.config/autostart/hoff.desktop ~/.local/share/hoff ~/.local/bin/hoff-wallpaper</code></p>
+          <p class="hint" style="margin-top:.7rem">On Sway, also delete the <code>#&nbsp;added&nbsp;by&nbsp;hasselhoffed</code> lines from <code>~/.config/sway/config</code>.</p>
+        </div>
+        <div class="ospanel" id="undo-windows" data-os="windows" hidden>
+          <p class="prompt"><span class="sigil">PS&gt;</span> <code>Remove-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run -Name Hoff; Remove-Item -Recurse -Force $env:LOCALAPPDATA\hoff</code></p>
+          <p class="hint" style="margin-top:.7rem">Then set a wallpaper you actually chose.</p>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -346,20 +417,88 @@ footer .fine { margin-top: 1rem; font-size: .76rem; opacity: .85; }
 (function () {
   "use strict";
 
-  var cmdEl = document.getElementById("cmd");
-  var command = cmdEl.textContent;
+  // ---- OS tabs -------------------------------------------------------------
+  var tabs = {
+    linux:   document.getElementById("tab-linux"),
+    windows: document.getElementById("tab-windows")
+  };
+  var panels = {
+    linux:   document.getElementById("panel-linux"),
+    windows: document.getElementById("panel-windows")
+  };
+  var undoPanels = {
+    linux:   document.getElementById("undo-linux"),
+    windows: document.getElementById("undo-windows")
+  };
+  var who = document.getElementById("who");
+  var hint = document.getElementById("hint");
+  var order = ["linux", "windows"];
+  var current = "linux";
 
-  // copy
+  var prompts = {
+    linux:   "victim@unlocked-laptop:\u00a0~",
+    windows: "PS\u00a0C:\\Users\\victim>"
+  };
+  var hints = {
+    linux:   "then run it on the unlocked laptop. no sudo. no mercy.",
+    windows: "Win+R, paste, Enter. no admin. no mercy."
+  };
+
+  function activeCmdEl() { return panels[current].querySelector(".cmd"); }
+
+  function selectOS(os, focusTab) {
+    if (!tabs[os]) return;
+    current = os;
+    order.forEach(function (k) {
+      var on = (k === os);
+      tabs[k].setAttribute("aria-selected", on ? "true" : "false");
+      tabs[k].tabIndex = on ? 0 : -1;
+      panels[k].hidden = !on;
+      undoPanels[k].hidden = !on;
+    });
+    who.innerHTML = prompts[os];
+    hint.textContent = hints[os];
+    if (history.replaceState) history.replaceState(null, "", "#" + os);
+    if (focusTab) tabs[os].focus();
+  }
+
+  order.forEach(function (os) {
+    tabs[os].addEventListener("click", function () { selectOS(os, false); });
+    tabs[os].addEventListener("keydown", function (e) {
+      var i = order.indexOf(current);
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); selectOS(order[(i + 1) % order.length], true); }
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); selectOS(order[(i - 1 + order.length) % order.length], true); }
+      else if (e.key === "Home") { e.preventDefault(); selectOS(order[0], true); }
+      else if (e.key === "End") { e.preventDefault(); selectOS(order[order.length - 1], true); }
+    });
+  });
+
+  // Pick the starting tab: explicit #hash wins, else sniff the platform.
+  (function initOS() {
+    var hash = (location.hash || "").replace("#", "").toLowerCase();
+    if (hash === "linux" || hash === "windows") { selectOS(hash, false); return; }
+    var plat = "";
+    try {
+      if (navigator.userAgentData && navigator.userAgentData.platform) plat = navigator.userAgentData.platform;
+    } catch (e) {}
+    if (!plat) plat = navigator.platform || navigator.userAgent || "";
+    if (/win/i.test(plat)) selectOS("windows", false);
+    else selectOS("linux", false);
+  })();
+
+  // ---- copy ----------------------------------------------------------------
   var btn = document.getElementById("copy");
   var toast = document.getElementById("toast");
   function flash(msg) { toast.textContent = msg; toast.classList.add("show");
     clearTimeout(flash._t); flash._t = setTimeout(function(){ toast.classList.remove("show"); }, 3200); }
   function selectCmd() {
-    var r = document.createRange(); r.selectNodeContents(cmdEl);
+    var el = activeCmdEl();
+    var r = document.createRange(); r.selectNodeContents(el);
     var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
   }
   btn.addEventListener("click", function () {
-    var done = function () { flash("🏖️  The Hoff is en route. Paste it on the unlocked laptop."); boom(); };
+    var command = activeCmdEl().textContent;
+    var done = function () { flash("The Hoff is en route. Paste it on the unlocked laptop."); boom(); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(command).then(done, function () { selectCmd(); flash("Press Ctrl/Cmd+C — the command is selected."); });
     } else { selectCmd(); flash("Press Ctrl/Cmd+C — the command is selected."); }
